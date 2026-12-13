@@ -31,7 +31,7 @@ const buildProxyUrl = (): string | null => {
       : "";
 
   return `http://${auth}${ip}:${portNumber}`;
-}
+};
 
 /**
  * Возвращает кешированный ProxyAgent (или undefined, если прокси не настроен).
@@ -57,7 +57,7 @@ const getProxyAgent = (): Dispatcher | undefined => {
     proxyAgent = undefined;
     return undefined;
   }
-}
+};
 
 /**
  * Аналог нативного fetch, но с автоматическим проксированием через HTTP-прокси
@@ -75,4 +75,4 @@ export const fetchWithProxy = async (
   }
 
   return undiciFetch(input as any, undiciInit) as unknown as Promise<Response>;
-}
+};

@@ -14,6 +14,7 @@ import {
   shortenLocation,
   shortenTeacher,
 } from "@/utils/text-formatter";
+import { pluralize } from "@/utils";
 
 export const toRussianDate = (date: Date) => {
   return date.toLocaleDateString("ru-RU", {
@@ -76,6 +77,47 @@ export type DayParameters = WeekendParameters & {
   shorten?: boolean;
 };
 
+const formatPair = (pair: Pair, shorten: boolean): string => {
+  const title = shorten ? shortenLessonType(pair.title) : pair.title;
+  const tName = pair.teacher.name
+    ? shorten
+      ? shortenTeacher(pair.teacher.name)
+      : pair.teacher.name
+    : "";
+  const location =
+    pair.location === "Уточняется"
+      ? "Уточняется"
+      : shorten
+        ? shortenLocation(pair.location)
+        : pair.location;
+
+  const subgroup = pair.subgroup ? `${pair.subgroup} ` : "";
+
+  return new StringBuilder()
+    .bold(`${subgroup}${title}`)
+    .newLine()
+    .append(`• ${tName || "Преподаватель не указан"}`)
+    .newLine()
+    .append(`• ${location || "Место не указано"}`)
+    .toString();
+};
+
+const sortPairsBySubgroup = (
+  pairs: Pair[],
+  preferredSubgroup?: string | null,
+): Pair[] => {
+  const prefNum = parseInt(preferredSubgroup || "0", 10);
+
+  return [...pairs].sort((a, b) => {
+    const aNum = parseInt(a.subgroup || "0", 10);
+    const bNum = parseInt(b.subgroup || "0", 10);
+
+    if (aNum === prefNum && bNum !== prefNum) return -1;
+    if (bNum === prefNum && aNum !== prefNum) return 1;
+    return aNum - bNum;
+  });
+};
+
 export const getDayText = ({
   day,
   dayNumber,
@@ -88,57 +130,42 @@ export const getDayText = ({
     weekNumber,
     dayNumber,
   );
-  const builder = new StringBuilder();
-  builder.append(`${group.group} `);
-  builder.append(`🎩 на ${toRussianDate(date)}:`).appendLine();
 
   const pairsKeys = Object.keys(day).map(Number).sort();
-  if (pairsKeys.length === 0) {
+  const pairsCount = pairsKeys.length;
+  if (pairsCount === 0) {
     return getWeekendText({ weekNumber, dayNumber, group });
   }
 
-  for (let number = 1; number <= MAX_PAIRS; number++) {
-    const pairs: Pair[] | undefined = day[number];
+  const pairsCountString = `${pairsCount} ${pluralize(pairsCount, ["пара", "пары", "пар"])}`;
 
-    if (!pairs || pairs.length === 0) continue;
+  const builder = new StringBuilder()
+    .append(`${group.group} `)
+    .append(`🎩 на ${toRussianDate(date)} (${pairsCountString}):`)
+    .appendLine();
+
+  const minPairNumber = Math.min(...pairsKeys);
+  const maxPairNumber = Math.max(...pairsKeys);
+
+  for (let number = minPairNumber; number <= maxPairNumber; number++) {
+    const pairs: Pair[] | undefined = day[number];
 
     const time =
       dayNumber === SATURDAY
         ? SATURDAY_PAIR_TIMES[number]
         : DEFAULT_PAIR_TIMES[number];
 
-    builder.append(`⏰ ${time} (${number} пара)`).appendLine();
+    const pairWord = pluralize(number, ["пара", "пары", "пар"]);
+    builder.append(`⏰ ${time} (${number} ${pairWord})`).appendLine();
 
-    const prefNum = parseInt(preferredSubgroup || "0", 10);
-    const sortedPairs = [...pairs].sort((a, b) => {
-      const aNum = parseInt(a.subgroup || "0", 10);
-      const bNum = parseInt(b.subgroup || "0", 10);
-      if (aNum === prefNum && bNum !== prefNum) return -1;
-      if (bNum === prefNum && aNum !== prefNum) return 1;
-      return aNum - bNum;
-    });
+    if (!pairs || pairs.length === 0) {
+      builder.append(`<i>— Окно —</i>`).appendLine();
+      continue;
+    }
 
+    const sortedPairs = sortPairsBySubgroup(pairs, preferredSubgroup);
     sortedPairs.forEach((pair) => {
-      const title = shorten ? shortenLessonType(pair.title) : pair.title;
-      const tName = pair.teacher.name
-        ? shorten
-          ? shortenTeacher(pair.teacher.name)
-          : pair.teacher.name
-        : "";
-      const teacherName = tName ? `: ${tName}` : "";
-      const location =
-        pair.location === "Уточняется"
-          ? "Уточняется"
-          : shorten
-            ? shortenLocation(pair.location)
-            : pair.location;
-      const locationText = location ? `, ${location}` : "";
-
-      const subgroup = pair.subgroup ? `${pair.subgroup} ` : "";
-
-      builder
-        .quote(`📝 ${subgroup}${title}${teacherName}${locationText}`)
-        .appendLine();
+      builder.quoteRaw(formatPair(pair, shorten)).appendLine();
     });
   }
 

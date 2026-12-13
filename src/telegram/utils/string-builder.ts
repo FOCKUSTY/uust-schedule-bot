@@ -84,6 +84,15 @@ export class StringBuilder {
     return this;
   }
 
+  /**
+   * Добавляет цитату без экранирования.
+   * Использовать только для заранее подготовленного HTML!
+   */
+  public quoteRaw(html: string): this {
+    this.parts.push(`<blockquote>${html}</blockquote>`);
+    return this;
+  }
+
   public newLine(): this {
     this.parts.push("\n");
     return this;
