@@ -64,8 +64,7 @@ export class IsuApi extends BaseApi {
   }
 
   /**
-   * Возвращает расписание на конкретную неделю (0-based, как в новом коде).
-   * Внутри к ИСУ обращаемся с `weekNumber + 1`, т.к. ИСУ ждёт 1-based.
+   * Возвращает расписание на конкретную неделю.
    */
   public async getWeekSchedule(
     group: GroupInformation,
@@ -147,7 +146,7 @@ export class IsuApi extends BaseApi {
   ): Promise<WeekSchedule | null> {
     const html = await this.post("group", {
       group_id: String(groupId),
-      week: String(weekNumber + 1),
+      week: String(weekNumber),
       show_temp: "0",
     });
 
