@@ -1,3 +1,5 @@
+import v8 from "v8";
+
 import { env } from "./env";
 import { bot } from "./telegram/bot";
 

@@ -9,6 +9,8 @@ import { UNKNOWN_LOCATION } from "@/constants";
 import { BaseApi } from "../base";
 import { env } from "@/env";
 
+import { fetchWithProxy as fetch } from "@/utils";
+
 /** Базовый URL ИСУ */
 const ISU_BASE_URL = env.ISU_URL;
 /** Путь к скрипту расписания */

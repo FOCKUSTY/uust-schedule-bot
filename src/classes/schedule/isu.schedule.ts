@@ -1,5 +1,3 @@
-// src/classes/schedule/isu.schedule.ts
-
 import type {
   DaySchedule,
   DayScheduleInfo,

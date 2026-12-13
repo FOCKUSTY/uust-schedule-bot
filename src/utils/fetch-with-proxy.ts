@@ -1,45 +1,92 @@
-import { ProxyAgent, fetch as undiciFetch } from "undici";
+import { Agent, Dispatcher, fetch as undiciFetch } from "undici";
+import { SocksProxyAgent } from "socks-proxy-agent";
 
-let proxyAgent: ProxyAgent | null = null;
+let dispatcher: Dispatcher | undefined;
+let initialized = false;
 
 /**
- * Возвращает настроенный ProxyAgent.
- * Поддерживает как HTTP(S), так и SOCKS-прокси (через URL-схему).
+ * Собирает SOCKS5-URL из переменных окружения:
+ *   PROXY_IP, PROXY_PORT, PROXY_LOGIN (опц.), PROXY_PASSWORD (опц.)
  */
-function getProxyAgent(): ProxyAgent | undefined {
-  if (proxyAgent) return proxyAgent;
+const buildSocksUrl = (): string | null => {
+  const ip = process.env.PROXY_IP;
+  const port = process.env.PROXY_PORT;
 
-  const proxyUrl =
-    process.env.PROXY_URL ||
-    process.env.HTTPS_PROXY ||
-    process.env.HTTP_PROXY ||
-    process.env.ALL_PROXY;
+  if (!ip || !port) {
+    return null;
+  }
 
+  const portNumber = Number(port);
+  if (!Number.isInteger(portNumber) || portNumber <= 0 || portNumber > 65535) {
+    console.error(`[Proxy] Некорректный PROXY_PORT: ${port}`);
+    return null;
+  }
+
+  const login = process.env.PROXY_LOGIN;
+  const password = process.env.PROXY_PASSWORD;
+
+  const auth =
+    login && password
+      ? `${encodeURIComponent(login)}:${encodeURIComponent(password)}@`
+      : "";
+
+  return `socks5://${auth}${ip}:${port}`;
+}
+
+/**
+ * Возвращает undici-диспетчер, работающий через SOCKS5-прокси.
+ * Если PROXY_IP/PROXY_PORT не заданы — прокси не используется.
+ */
+const getDispatcher = (): Dispatcher | undefined => {
+  if (initialized) return dispatcher;
+  initialized = true;
+
+  const proxyUrl = buildSocksUrl();
   if (!proxyUrl) {
+    console.log("[Proxy] SOCKS-прокси не настроен (PROXY_IP / PROXY_PORT)");
     return undefined;
   }
 
   try {
-    proxyAgent = new ProxyAgent(proxyUrl);
+    const socksAgent = new SocksProxyAgent(proxyUrl);
+
+    dispatcher = new Agent({
+      connect: (opts, callback) => {
+        socksAgent
+          .connect({} as never, {
+            host: opts.hostname,
+            port:
+              typeof opts.port === "string"
+                ? parseInt(opts.port, 10)
+                : opts.port,
+            secureEndpoint: opts.protocol === "https:",
+            servername: opts.servername ?? opts.hostname,
+          })
+          .then((socket) => callback(null, socket))
+          .catch((error) => callback(error, null));
+      },
+    });
+
     console.log(
-      `[Proxy] Используется прокси: ${proxyUrl.replace(/\/\/.*@/, "//***@")}`,
+      `[Proxy] Используется SOCKS5-прокси: ${proxyUrl.replace(/\/\/.*@/, "//***@")}`,
     );
-    return proxyAgent;
+    return dispatcher;
   } catch (error) {
-    console.error("[Proxy] Не удалось создать ProxyAgent:", error);
+    console.error("[Proxy] Не удалось создать SOCKS5-диспетчер:", error);
+    dispatcher = undefined;
     return undefined;
   }
 }
 
 /**
- * Аналог нативного fetch, но с автоматическим проксированием (если заданы переменные окружения).
- * Использует undici.fetch, который принимает dispatcher.
+ * Аналог нативного fetch, но с автоматическим проксированием через SOCKS5
+ * (если заданы PROXY_IP и PROXY_PORT).
  */
-export async function fetchWithProxy(
+export const fetchWithProxy = async (
   input: string | URL | Request,
   init?: RequestInit,
-): Promise<Response> {
-  const agent = getProxyAgent();
+): Promise<Response> => {
+  const agent = getDispatcher();
 
   const undiciInit: any = { ...init };
   if (agent) {
