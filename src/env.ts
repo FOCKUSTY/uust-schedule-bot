@@ -13,6 +13,8 @@ export const env = Env.create(process.env)({
     "ISU_URL",
   ],
   unique: {
+    GROUPS_DATA_URL: (value?: string) => value || undefined,
+    GROUPS_DATA_PATH: (value?: string) => value || undefined,
     START_DATE: (value?: string) => {
       if (!value) {
         throw new Error("START_DATE in .env is not defined");

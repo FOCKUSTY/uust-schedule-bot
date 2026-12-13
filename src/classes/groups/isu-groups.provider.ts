@@ -5,6 +5,9 @@ import * as cheerio from "cheerio";
 
 import { MemoryCache } from "../cache";
 import { UNKNOWN_FACULTY, UNKNOWN_SPECIALIZATION } from "@/constants";
+import { fetchWithProxy } from "@/utils";
+import { env } from "@/env";
+import { readFile } from "fs/promises";
 
 const ISU_BASE_URL = "https://isu.uust.ru";
 const ISU_SCHEDULE_PATH = "/module/schedule/schedule_2024_script.php";
@@ -28,11 +31,62 @@ export type ParsedGroupTitle = {
   group: string;
 };
 
+type GroupData = { id: number; name: string };
+
 export class IsuGroupsProvider {
+  private static cachedGroups: GroupData[] | null = null;
+  private static lastFetchTime = 0;
+  private static CACHE_TTL = 1000 * 60 * 60 * 24;
+
   private readonly _url = ISU_BASE_URL;
   private readonly _memory = new MemoryCache("isu-groups");
 
   public constructor() {}
+
+  private async loadGroups(): Promise<GroupData[]> {
+    const now = Date.now();
+    if (
+      IsuGroupsProvider.cachedGroups &&
+      now - IsuGroupsProvider.lastFetchTime < IsuGroupsProvider.CACHE_TTL
+    ) {
+      return IsuGroupsProvider.cachedGroups;
+    }
+
+    let data: GroupData[] = [];
+
+    try {
+      if (env.GROUPS_DATA_URL) {
+        console.log(
+          `[IsuGroupsProvider] Загрузка групп с ${env.GROUPS_DATA_URL}`,
+        );
+        const res = await fetchWithProxy(env.GROUPS_DATA_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        data = await res.json();
+      } else if (env.GROUPS_DATA_PATH) {
+        console.log(
+          `[IsuGroupsProvider] Загрузка групп из ${env.GROUPS_DATA_PATH}`,
+        );
+        const file = await readFile(env.GROUPS_DATA_PATH, "utf-8");
+        data = JSON.parse(file);
+      } else {
+        throw new Error("Не задан ни GROUPS_DATA_URL, ни GROUPS_DATA_PATH");
+      }
+
+      if (!Array.isArray(data)) throw new Error("JSON должен быть массивом");
+
+      IsuGroupsProvider.cachedGroups = data;
+      IsuGroupsProvider.lastFetchTime = now;
+      return data;
+    } catch (error) {
+      console.error("[IsuGroupsProvider] Ошибка загрузки групп:", error);
+
+      if (IsuGroupsProvider.cachedGroups) {
+        console.warn("[IsuGroupsProvider] Используем устаревший кэш");
+        return IsuGroupsProvider.cachedGroups;
+      }
+      throw error;
+    }
+  }
 
   // ==================== PRIMARY: SEARCH ====================
 
@@ -40,7 +94,14 @@ export class IsuGroupsProvider {
    * Прямой поиск групп по названию. Основной и самый надёжный метод.
    * Возвращает `{ id, name }[]` — как старый `ScheduleSearch.searchGroups`.
    */
-  public async searchGroups(
+  public async searchGroups(query: string): Promise<GroupData[]> {
+    const groups = await this.loadGroups();
+    const q = query.toLowerCase().trim();
+
+    return groups.filter((g) => g.name.toLowerCase().includes(q)).slice(0, 50); // Ограничиваем вывод, чтобы не спамить в Telegram
+  }
+
+  /*   public async searchGroups(
     query: string,
     cacheSettings?: Partial<CacheUseSettings>,
   ): Promise<IsuSearchResult[]> {
@@ -55,7 +116,7 @@ export class IsuGroupsProvider {
         ...cacheSettings,
       },
     );
-  }
+  } */
 
   /**
    * Удобный шорткат: возвращает id первой подходящей группы
@@ -65,7 +126,7 @@ export class IsuGroupsProvider {
     name: string,
     cacheSettings?: Partial<CacheUseSettings>,
   ): Promise<number | undefined> {
-    const results = await this.searchGroups(name, cacheSettings);
+    const results = await this.searchGroups(name);
     const exact = results.find((r) => r.name === name);
     return exact?.id ?? results[0]?.id;
   }
