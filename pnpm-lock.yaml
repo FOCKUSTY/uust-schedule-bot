@@ -16,6 +16,9 @@ importers:
       express:
         specifier: ^5.2.1
         version: 5.2.1(supports-color@10.2.2)
+      fbit-field:
+        specifier: ^3.2.0
+        version: 3.2.0
       fenviee:
         specifier: ^0.1.2
         version: 0.1.2
@@ -4590,6 +4593,13 @@ packages:
       {
         integrity: sha512-GGToxJ/w1x32s/D2EKND7kTil4n8OVk/9mycTc4VDza13lOvpUZTGX3mFSCtV9ksdGBVzvsyAVLM6mHFThxXxw==,
       }
+
+  fbit-field@3.2.0:
+    resolution:
+      {
+        integrity: sha512-nF9a5yoB7f1GIyhjJ96IVkKfEmdKr7Sy7+fUZr/MmkZbhovsascJGRhfOsT4JDRe2lmX2oxL2YwUiL0T3CEbRg==,
+      }
+    engines: { node: ">=12.0.0" }
 
   fd-slicer@1.1.0:
     resolution:
@@ -12253,6 +12263,8 @@ snapshots:
   fastq@1.20.1:
     dependencies:
       reusify: 1.1.0
+
+  fbit-field@3.2.0: {}
 
   fd-slicer@1.1.0:
     dependencies:

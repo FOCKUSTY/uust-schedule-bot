@@ -16,6 +16,7 @@ import {
   getWeekendText,
   sendOrEditMessage,
 } from "../utils";
+import { SettingsService } from "@/database/settings.service";
 
 export class GroupsScheduleConversation implements Conversation {
   private readonly _schedule: IsuSchedule = new IsuSchedule();
@@ -71,6 +72,10 @@ export class GroupsScheduleConversation implements Conversation {
     const day = week?.[dayNumber] ?? {};
     const dayName = WEEKDAY_NAMES[dayNumber];
 
+    const user = await this._user_service.findOrCreate(telegramId);
+    const daySettings = SettingsService.parseBitInt(user.daySettings, "day");
+    const weekSettings = SettingsService.parseBitInt(user.weekSettings, "week");
+
     const text = (() => {
       if (!week) {
         return getNoDataText({
@@ -94,6 +99,7 @@ export class GroupsScheduleConversation implements Conversation {
           dayNumber,
           weekNumber,
           group: currentConfig,
+          settings: daySettings,
         });
       }
 
@@ -101,6 +107,7 @@ export class GroupsScheduleConversation implements Conversation {
         group: currentConfig,
         weekNumber,
         week,
+        settings: weekSettings,
       });
     })();
 

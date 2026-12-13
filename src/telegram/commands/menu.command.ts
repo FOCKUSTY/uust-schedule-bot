@@ -1,8 +1,9 @@
 import { Context } from "@/types";
 import { mainMenuKeyboard } from "../keyboards";
+import { sendOrEditMessage } from "../utils";
 
 export const menu = (ctx: Context) => {
-  return ctx.reply("Главное меню", {
-    reply_markup: mainMenuKeyboard(),
+  return sendOrEditMessage(ctx, "Главное меню", {
+    keyboard: mainMenuKeyboard(),
   });
 };

@@ -1,4 +1,10 @@
-import { DaySchedule, GroupInformation, Pair, WeekSchedule } from "@/types";
+import {
+  BasePairsFormatSettings,
+  DaySchedule,
+  GroupInformation,
+  Pair,
+  WeekSchedule,
+} from "@/types";
 import { StringBuilder } from "./string-builder";
 import { DateCalculator } from "./date-calculator";
 import {
@@ -15,6 +21,30 @@ import {
   shortenTeacher,
 } from "@/utils/text-formatter";
 import { pluralize } from "@/utils";
+
+const shouldDisplayPair = (
+  pair: Pair,
+  settings: BasePairsFormatSettings<any>,
+  preferredSubgroup?: string | null,
+) => {
+  const type = pair.type || pair.title;
+  const subgroup = pair.subgroup ? pair.subgroup[0] : null;
+
+  if (!settings.displayLections && type.includes("(Лекция)")) return false;
+  if (
+    !settings.displayPractice &&
+    (type.includes("Практика") || type.includes("Семинар"))
+  )
+    return false;
+  if (!settings.displayLaboratories && type.includes("Лабораторная работа"))
+    return false;
+
+  if (!settings.displayAnotherSubgroup && subgroup && preferredSubgroup) {
+    if (subgroup !== preferredSubgroup) return false;
+  }
+
+  return true;
+};
 
 export const toRussianDate = (date: Date) => {
   return date.toLocaleDateString("ru-RU", {
@@ -74,7 +104,7 @@ export const getWeekendText = ({
 export type DayParameters = WeekendParameters & {
   day: DaySchedule;
   preferredSubgroup?: string | null;
-  shorten?: boolean;
+  settings: BasePairsFormatSettings<"day">;
 };
 
 const formatPair = (pair: Pair, shorten: boolean): string => {
@@ -124,12 +154,22 @@ export const getDayText = ({
   weekNumber,
   group,
   preferredSubgroup,
-  shorten = false,
+  settings,
 }: DayParameters) => {
   const date = new DateCalculator().getDateFromWeekNumberAndDayNumber(
     weekNumber,
     dayNumber,
   );
+
+  const filteredDay: DaySchedule = {};
+  for (const [num, pairs] of Object.entries(day)) {
+    const validPairs = pairs.filter((p) =>
+      shouldDisplayPair(p, settings, preferredSubgroup),
+    );
+    if (validPairs.length > 0) {
+      filteredDay[Number(num)] = validPairs;
+    }
+  }
 
   const pairsKeys = Object.keys(day).map(Number).sort();
   const pairsCount = pairsKeys.length;
@@ -138,7 +178,6 @@ export const getDayText = ({
   }
 
   const pairsCountString = `${pairsCount} ${pluralize(pairsCount, ["пара", "пары", "пар"])}`;
-
   const builder = new StringBuilder()
     .append(`${group.group} `)
     .append(`🎩 на ${toRussianDate(date)} (${pairsCountString}):`)
@@ -148,15 +187,14 @@ export const getDayText = ({
   const maxPairNumber = Math.max(...pairsKeys);
 
   for (let number = minPairNumber; number <= maxPairNumber; number++) {
-    const pairs: Pair[] | undefined = day[number];
+    const pairs: Pair[] | undefined = filteredDay[number];
 
     const time =
       dayNumber === SATURDAY
         ? SATURDAY_PAIR_TIMES[number]
         : DEFAULT_PAIR_TIMES[number];
 
-    const pairWord = pluralize(number, ["пара", "пары", "пар"]);
-    builder.append(`⏰ ${time} (${number} ${pairWord})`).appendLine();
+    builder.append(`⏰ ${time} (${number} пара)`).appendLine();
 
     if (!pairs || pairs.length === 0) {
       builder.append(`<i>— Окно —</i>`).appendLine();
@@ -165,7 +203,7 @@ export const getDayText = ({
 
     const sortedPairs = sortPairsBySubgroup(pairs, preferredSubgroup);
     sortedPairs.forEach((pair) => {
-      builder.quoteRaw(formatPair(pair, shorten)).appendLine();
+      builder.quoteRaw(formatPair(pair, settings.shorten)).appendLine();
     });
   }
 
@@ -175,7 +213,7 @@ export const getDayText = ({
 export type WeekParameters = Omit<WeekendParameters, "dayNumber"> & {
   week: WeekSchedule;
   preferredSubgroup?: string | null;
-  shorten?: boolean;
+  settings: BasePairsFormatSettings<"week">;
 };
 
 export const getWeekText = ({
@@ -183,7 +221,7 @@ export const getWeekText = ({
   group,
   weekNumber,
   preferredSubgroup,
-  shorten = true,
+  settings,
 }: WeekParameters) => {
   const builder = new StringBuilder();
 
@@ -212,7 +250,7 @@ export const getWeekText = ({
         group,
         weekNumber,
         preferredSubgroup,
-        shorten,
+        settings,
       }),
     );
 

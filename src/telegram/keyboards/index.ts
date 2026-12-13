@@ -1,3 +1,4 @@
+import type { BasePairsFormatSettings, SettingsView } from "@/types";
 import { InlineKeyboard } from "grammy";
 import { CALLBACK_DATA } from "../callback-data";
 import { CONFIG_ACTION } from "@/constants";
@@ -58,7 +59,12 @@ export const configSelectionKeyboard = (
  */
 export const settingsMenuKeyboard = () => {
   return new InlineKeyboard()
+    .text("📅 Настройки дня", CALLBACK_DATA.SETTINGS_DAY)
+    .row()
+    .text("📆 Настройки недели", CALLBACK_DATA.SETTINGS_WEEK)
+    .row()
     .text("👥 Выбрать подгруппы", CALLBACK_DATA.SETTINGS_SUBGROUPS)
+    .row()
     .text("🔙 Назад", CALLBACK_DATA.MENU_BACK);
 };
 
@@ -98,5 +104,38 @@ export const subgroupSettingsKeyboard = (
   });
 
   keyboard.text("🔙 Назад", CALLBACK_DATA.SETTINGS_BACK_TO_MENU);
+  return keyboard;
+};
+
+/**
+ * Клавиатура переключения конкретных настроек
+ */
+export const settingsViewKeyboard = <View extends SettingsView>(
+  view: View,
+  settings: BasePairsFormatSettings<View>,
+) => {
+  const keyboard = new InlineKeyboard();
+
+  const labels: Record<string, string> = {
+    displayLections: "Лекции",
+    displayPractice: "Практики",
+    displayLaboratories: "Лабораторные",
+    displayAnotherSubgroup: "Чужая подгруппа",
+    shorten: "Сокращать текст",
+  };
+
+  Object.entries(settings).forEach(([key, value]) => {
+    const label = labels[key] || key;
+    const symbol = value ? "✅" : "❌";
+
+    keyboard
+      .text(
+        `${symbol} ${label}`,
+        `${CALLBACK_DATA.SETTINGS_TOGGLE}:${view}:${key}`,
+      )
+      .row();
+  });
+
+  keyboard.text("🔙 Назад", CALLBACK_DATA.SETTINGS_BACK_TO_SETTINGS);
   return keyboard;
 };

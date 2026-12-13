@@ -1,16 +1,33 @@
-import type { CallbackHandlerModule, CallbackMatcher, Context } from "@/types";
+import type {
+  BasePairsFormatSettingsKeys,
+  CallbackHandlerModule,
+  CallbackMatcher,
+  Context,
+  SettingsView,
+} from "@/types";
 import { UserService } from "../../database";
+import { SettingsService } from "../../database/settings.service";
 import { CALLBACK_DATA } from "../callback-data";
 import {
   settingsMenuKeyboard,
   subgroupSettingsKeyboard,
-  mainMenuKeyboard,
+  settingsViewKeyboard,
 } from "../keyboards";
 import { sendOrEditMessage } from "../utils";
 import { CallbackRegister } from "./callback.register";
 
+const CALLBACK = [
+  CALLBACK_DATA.MENU_SETTINGS,
+  CALLBACK_DATA.SETTINGS_SUBGROUPS,
+  CALLBACK_DATA.SETTINGS_BACK_TO_MENU,
+  CALLBACK_DATA.SETTINGS_BACK_TO_SETTINGS,
+  CALLBACK_DATA.SETTINGS_DAY,
+  CALLBACK_DATA.SETTINGS_WEEK,
+] as string[];
+
 export class SettingsHandler implements CallbackMatcher, CallbackHandlerModule {
   private readonly _user_service = new UserService();
+  private readonly _settings_service = new SettingsService();
 
   public constructor(private readonly registry: CallbackRegister) {}
 
@@ -20,10 +37,9 @@ export class SettingsHandler implements CallbackMatcher, CallbackHandlerModule {
 
   public verify(data: string): boolean {
     return (
-      data === CALLBACK_DATA.MENU_SETTINGS ||
-      data === CALLBACK_DATA.SETTINGS_SUBGROUPS ||
-      data === CALLBACK_DATA.SETTINGS_BACK_TO_MENU ||
-      data.startsWith(CALLBACK_DATA.SETTINGS_SUBGROUP_SELECT)
+      CALLBACK.includes(data) ||
+      data.startsWith(CALLBACK_DATA.SETTINGS_SUBGROUP_SELECT) ||
+      data.startsWith(CALLBACK_DATA.SETTINGS_TOGGLE)
     );
   }
 
@@ -33,28 +49,67 @@ export class SettingsHandler implements CallbackMatcher, CallbackHandlerModule {
     const telegramId = ctx.from?.id;
     if (!telegramId) return;
 
-    if (data === CALLBACK_DATA.MENU_SETTINGS) {
+    if (
+      data === CALLBACK_DATA.MENU_SETTINGS ||
+      data === CALLBACK_DATA.SETTINGS_BACK_TO_SETTINGS
+    ) {
       await ctx.answerCallbackQuery();
       return sendOrEditMessage(ctx, "⚙️ <b>Настройки</b>\n\nВыберите раздел:", {
         keyboard: settingsMenuKeyboard(),
       });
     }
 
-    if (data === CALLBACK_DATA.SETTINGS_BACK_TO_MENU) {
+    if (
+      data === CALLBACK_DATA.SETTINGS_DAY ||
+      data === CALLBACK_DATA.SETTINGS_WEEK
+    ) {
+      const view = data === CALLBACK_DATA.SETTINGS_DAY ? "day" : "week";
+      const user = await this._user_service.findOrCreate(telegramId);
+
+      const bitSettings = view === "day" ? user.daySettings : user.weekSettings;
+      const parsed = SettingsService.parseBitInt(bitSettings, view);
+
       await ctx.answerCallbackQuery();
-      return sendOrEditMessage(ctx, "⚙️ <b>Настройки</b>\n\nВыберите раздел:", {
-        keyboard: settingsMenuKeyboard(),
-      });
+      return sendOrEditMessage(
+        ctx,
+        `⚙️ <b>Настройки (${view === "day" ? "День" : "Неделя"})</b>\n\nНажмите на кнопку, чтобы переключить отображение:`,
+        {
+          keyboard: settingsViewKeyboard(view, parsed),
+        },
+      );
+    }
+
+    if (data.startsWith(CALLBACK_DATA.SETTINGS_TOGGLE)) {
+      const [, , view, key] = data.split(":");
+
+      if ((view === "day" || view === "week") && key) {
+        const user = await this._user_service.findOrCreate(telegramId);
+
+        const bitSettings =
+          view === "day" ? user.daySettings : user.weekSettings;
+        const parsed = SettingsService.parseBitInt(bitSettings, view);
+        (parsed as any)[key] = !(parsed as any)[key];
+
+        const newBitSettings = SettingsService.parseBaseSettings(parsed, view);
+        await this._settings_service.update(telegramId, view, newBitSettings);
+
+        await ctx.answerCallbackQuery(`Настройка изменена`);
+        return sendOrEditMessage(
+          ctx,
+          `⚙️ <b>Настройки (${view === "day" ? "День" : "Неделя"})</b>\n\nНажмите на кнопку, чтобы переключить отображение:`,
+          {
+            keyboard: settingsViewKeyboard(view, parsed),
+          },
+        );
+      }
     }
 
     if (data === CALLBACK_DATA.SETTINGS_SUBGROUPS) {
       const configs = await this._user_service.getActiveConfigs(telegramId);
-
       if (configs.length === 0) {
         await ctx.answerCallbackQuery("У вас нет активных групп");
         return;
       }
-
       await ctx.answerCallbackQuery();
       return sendOrEditMessage(
         ctx,

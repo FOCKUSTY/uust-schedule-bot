@@ -23,6 +23,10 @@ model Config {
 model User {
   id          Int          @id @default(autoincrement())
   telegramId  String       @unique
+
+  daySettings    BigInt
+  weekSettings   BigInt
+
   userConfigs UserConfig[]
 }
 

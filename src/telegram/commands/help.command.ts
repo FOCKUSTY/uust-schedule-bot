@@ -1,6 +1,6 @@
 import type { Context } from "@/types";
 import { env } from "@/env";
-import { StringBuilder } from "../utils";
+import { sendOrEditMessage, StringBuilder } from "../utils";
 
 const commands: Record<string, string> = {
   start: "начало работы, выбор группы, просмотр расписания",
@@ -83,7 +83,5 @@ export const help = async (ctx: Context) => {
     .append("  • ")
     .link("https://t.me/thevanon_bot", "в канал");
 
-  await ctx.reply(builder.toString(), {
-    parse_mode: "HTML",
-  });
+  return sendOrEditMessage(ctx, builder.toString(), {});
 };

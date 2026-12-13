@@ -1,5 +1,5 @@
 import { Context } from "@/types";
-import { StringBuilder } from "../utils";
+import { sendOrEditMessage, StringBuilder } from "../utils";
 
 export const about = async (ctx: Context) => {
   const builder = new StringBuilder();
@@ -82,7 +82,5 @@ export const about = async (ctx: Context) => {
       "Публичный репозиторий бота",
     );
 
-  await ctx.reply(builder.toString(), {
-    parse_mode: "HTML",
-  });
+  return sendOrEditMessage(ctx, builder.toString(), {});
 };

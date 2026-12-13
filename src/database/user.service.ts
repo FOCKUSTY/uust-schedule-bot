@@ -2,6 +2,7 @@ import { GroupInformation } from "@/types";
 import { Prisma } from "./prisma";
 import { CONFIG_SYNC_LIMIT } from "@/constants";
 import { IsuApi } from "@/classes";
+import { pairsSettingsPermissions } from "@/telegram/utils";
 
 type TelegramId = number | string;
 
@@ -36,7 +37,11 @@ export class UserService {
     }
 
     return this.prisma.user.create({
-      data: { telegramId: id },
+      data: {
+        telegramId: id,
+        daySettings: pairsSettingsPermissions.default.day,
+        weekSettings: pairsSettingsPermissions.default.week,
+      },
       include: this.includeData,
     });
   }

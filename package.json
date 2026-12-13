@@ -30,6 +30,7 @@
     "@grammyjs/conversations": "^2.1.1",
     "cheerio": "^1.2.0",
     "express": "^5.2.1",
+    "fbit-field": "^3.2.0",
     "fenviee": "^0.1.2",
     "googleapis": "^105.0.0",
     "grammy": "^1.45.1",

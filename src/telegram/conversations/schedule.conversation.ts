@@ -14,6 +14,7 @@ import { configSelectionKeyboard } from "../keyboards";
 import { WEEKDAY_NAMES, WEEKEND } from "@/constants";
 import { InlineKeyboard } from "grammy";
 import { CALLBACK_DATA } from "../callback-data";
+import { SettingsService } from "@/database/settings.service";
 
 export class ScheduleConversation implements Conversation {
   private readonly _schedule: IsuSchedule = new IsuSchedule();
@@ -61,6 +62,10 @@ export class ScheduleConversation implements Conversation {
     const day = week?.[dayNumber] ?? {};
     const dayName = WEEKDAY_NAMES[dayNumber];
 
+    const user = await this._user_service.findOrCreate(telegramId);
+    const daySettings = SettingsService.parseBitInt(user.daySettings, "day");
+    const weekSettings = SettingsService.parseBitInt(user.weekSettings, "week");
+
     const text = (() => {
       if (!week) {
         return getNoDataText({
@@ -85,6 +90,7 @@ export class ScheduleConversation implements Conversation {
           weekNumber,
           group: defaultConfig,
           preferredSubgroup: defaultConfig.subgroup,
+          settings: daySettings,
         });
       }
 
@@ -93,6 +99,7 @@ export class ScheduleConversation implements Conversation {
         weekNumber,
         week,
         preferredSubgroup: defaultConfig.subgroup,
+        settings: weekSettings,
       });
     })();
 

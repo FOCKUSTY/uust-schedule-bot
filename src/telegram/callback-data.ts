@@ -11,6 +11,11 @@ export const CALLBACK_DATA = {
   SETTINGS_SUBGROUP_SELECT: "settings:subgroup_select",
   SETTINGS_BACK_TO_MENU: "settings:back_to_menu",
 
+  SETTINGS_DAY: "settings:day",
+  SETTINGS_WEEK: "settings:week",
+  SETTINGS_TOGGLE: "settings:toggle", // формат: settings:toggle:day:displayLections
+  SETTINGS_BACK_TO_SETTINGS: "settings:back_to_settings",
+
   SCHEDULE_SWITCH_GROUP: "schedule:group:switch",
 
   SCHEDULE_PRINT_ALL_GROUPS: "schedule:print:allgroups",
