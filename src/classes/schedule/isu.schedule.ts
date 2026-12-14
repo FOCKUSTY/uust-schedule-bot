@@ -8,8 +8,8 @@ import type {
 } from "@/types";
 
 import { IsuApi } from "../api/isu.api";
-import { MemoryCache } from "../cache";
-import { BaseSchedule } from "../base";
+import { AdaptiveCache } from "../cache";
+import { BaseCache, BaseSchedule } from "../base";
 import { WEEKEND } from "@/constants";
 
 const ISU_WEEKS_SCHEDULE_TTL_MS = 4 * 60 * 60 * 1000;
@@ -17,10 +17,12 @@ const ISU_WEEKS_SCHEDULE_TTL_MS = 4 * 60 * 60 * 1000;
 const ISU_MAX_WEEK = 52;
 
 export class IsuSchedule extends BaseSchedule {
-  private readonly _memory: MemoryCache = new MemoryCache("isu-schedule");
+  // private readonly cache: MemoryCache = new MemoryCache("isu-schedule");
   public readonly api: IsuApi = new IsuApi();
 
-  public constructor() {
+  public constructor(
+    private readonly cache: BaseCache = new AdaptiveCache("isu-schedule"),
+  ) {
     super();
   }
 
@@ -53,7 +55,7 @@ export class IsuSchedule extends BaseSchedule {
 
     const cacheKey = `WEEKS_${groupId}`;
 
-    return this._memory.use(
+    return this.cache.use(
       cacheKey,
       async () => {
         const weeks: WeeksSchedule = {};

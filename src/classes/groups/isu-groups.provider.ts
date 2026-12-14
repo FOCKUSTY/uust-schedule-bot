@@ -5,7 +5,6 @@ import * as cheerio from "cheerio";
 
 import { MemoryCache } from "../cache";
 import { UNKNOWN_FACULTY, UNKNOWN_SPECIALIZATION } from "@/constants";
-import { fetchWithProxy } from "@/utils";
 import { env } from "@/env";
 import { readFile } from "fs/promises";
 
@@ -59,7 +58,7 @@ export class IsuGroupsProvider {
         console.log(
           `[IsuGroupsProvider] Загрузка групп с ${env.GROUPS_DATA_URL}`,
         );
-        const res = await fetchWithProxy(env.GROUPS_DATA_URL);
+        const res = await fetch(env.GROUPS_DATA_URL);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         data = await res.json();
       } else if (env.GROUPS_DATA_PATH) {
