@@ -3,7 +3,7 @@ import type { CacheUseSettings } from "@/interfaces";
 
 import * as cheerio from "cheerio";
 
-import { MemoryCache } from "../cache";
+import { AdaptiveCache } from "../cache";
 import { UNKNOWN_FACULTY, UNKNOWN_SPECIALIZATION } from "@/constants";
 import { env } from "@/env";
 import { readFile } from "fs/promises";
@@ -38,7 +38,7 @@ export class IsuGroupsProvider {
   private static CACHE_TTL = 1000 * 60 * 60 * 24;
 
   private readonly _url = ISU_BASE_URL;
-  private readonly _memory = new MemoryCache("isu-groups");
+  private readonly _memory = new AdaptiveCache("isu-groups");
 
   public constructor() {}
 

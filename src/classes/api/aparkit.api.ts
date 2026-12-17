@@ -1,5 +1,5 @@
 import type { GroupInformation, GroupLessonSo, GroupSo } from "@/types";
-import { MemoryCache } from "../cache";
+import { AdaptiveCache } from "../cache";
 import { env } from "@/env";
 import {
   APARKIT_BASE_URL,
@@ -14,7 +14,7 @@ import { BaseApi } from "../base";
 
 export class AparkitApi extends BaseApi {
   private readonly _url = APARKIT_BASE_URL;
-  private readonly _memory: MemoryCache = new MemoryCache("aparkit-api");
+  private readonly _memory: AdaptiveCache = new AdaptiveCache("aparkit-api");
 
   public constructor() {
     super();

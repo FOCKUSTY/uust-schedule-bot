@@ -4,7 +4,7 @@ import type { CacheUseSettings } from "@/interfaces";
 import * as cheerio from "cheerio";
 import { JSDOM } from "jsdom";
 
-import { MemoryCache } from "../cache";
+import { AdaptiveCache } from "../cache";
 import { UNKNOWN_LOCATION } from "@/constants";
 import { BaseApi } from "../base";
 import { env } from "@/env";
@@ -35,7 +35,7 @@ const DAY_NAME_TO_NUMBER: Record<string, number> = {
 
 export class IsuApi extends BaseApi {
   private readonly _url = ISU_BASE_URL;
-  private readonly _memory: MemoryCache = new MemoryCache("isu-api");
+  private readonly _memory: AdaptiveCache = new AdaptiveCache("isu-api");
 
   public constructor() {
     super();

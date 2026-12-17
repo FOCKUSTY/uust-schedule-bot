@@ -8,7 +8,7 @@ import type {
 } from "@/types";
 
 import { AparkitApi } from "../api";
-import { MemoryCache } from "../cache";
+import { AdaptiveCache } from "../cache";
 import { BaseSchedule } from "../base";
 import {
   APARKIT_WEEKS_SCHEDULE_TTL_MS,
@@ -19,7 +19,9 @@ import {
 import { parseLessonRange } from "@/utils";
 
 export class AparkitSchedule extends BaseSchedule {
-  private readonly _memory: MemoryCache = new MemoryCache("aparkit-schedule");
+  private readonly _memory: AdaptiveCache = new AdaptiveCache(
+    "aparkit-schedule",
+  );
   public readonly api: AparkitApi = new AparkitApi();
 
   public constructor() {
